@@ -6,9 +6,9 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, scrolledtext, simpledialog, ttk
 
-from .client import send_request
-from .security import ALLOWED_METHODS, DEFAULT_TIMEOUT_SEC, SecurityValidationError
-from .vault import SavedRequest, VaultError, load_collection, save_collection
+from pulseapi.client import send_request
+from pulseapi.security import ALLOWED_METHODS, DEFAULT_TIMEOUT_SEC, SecurityValidationError
+from pulseapi.vault import SavedRequest, VaultError, load_collection, save_collection
 
 # Paleta moderna inspirada em IDEs atuais (Slate + Indigo/Cyan)
 BG_APP = "#0f172a"
