@@ -1,0 +1,42 @@
+name: Publish GitHub Release
+
+on:
+  workflow_run:
+    workflows: ["DevSecOps Unified Security Scan"]
+    types: [completed]
+
+concurrency:
+  group: "github-release"
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  release:
+    name: Verify & Publish Release
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          workflow: "DevSecOps Unified Security Scan"
+          run_id: ${{ github.event.workflow_run.id }}
+          name: pulseapi-release-dist
+          path: ./dist
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          if [[ ! "${HEAD_BRANCH}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Push não é tag SemVer (recebido: '${HEAD_BRANCH}'); pulando publicação de release."
+            exit 0
+          fi
+          cd ./dist
+          sha256sum -c SHA256SUMS.txt
+          gh release create "${HEAD_BRANCH}" ./* --target "${HEAD_SHA}" --verify-tag --generate-notes
