@@ -49,8 +49,19 @@ jobs:
         run: pytest --cov=pulseapi --cov-report=term-missing
       - name: Run SAST with Bandit
         run: bandit -r src/pulseapi -ll
-      - name: Run SCA with pip-audit
-        run: pip-audit --skip pulseapi-client
+      - name: Run SCA with pip-audit (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: |
+          REQ_FILE="${RUNNER_TEMP}/reqs-audit.txt"
+          python -m pip freeze --exclude pulseapi-client > "${REQ_FILE}"
+          python -m pip_audit -r "${REQ_FILE}"
+      - name: Run SCA with pip-audit (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $reqFile = Join-Path $env:RUNNER_TEMP "reqs-audit.txt"
+          python -m pip freeze --exclude pulseapi-client | Out-File -Encoding utf8 $reqFile
+          python -m pip_audit -r $reqFile
 
   build-artifact:
     name: Build Wheel & SHA256
@@ -71,9 +82,9 @@ jobs:
         run: |
           cd dist
           sha256sum * > SHA256SUMS.txt
-      - name: Upload release artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: pulseapi-release-dist
           path: dist/
           retention-days: 14
+          
