@@ -45,7 +45,15 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --upgrade "setuptools>=84.1.0"
           pip install -e ".[dev]"
-      - name: Run unit tests with coverage
+      - name: Verify positive and negative test markers are collected
+        run: |
+          pytest -m positive --collect-only -q
+          pytest -m negative --collect-only -q
+      - name: Run positive tests (happy path)
+        run: pytest -m positive --junitxml="${{ runner.temp }}/junit-positive-${{ matrix.os }}-${{ matrix.python-version }}.xml"
+      - name: Run negative tests (security & error handling)
+        run: pytest -m negative --junitxml="${{ runner.temp }}/junit-negative-${{ matrix.os }}-${{ matrix.python-version }}.xml"
+      - name: Run full unit tests with coverage
         run: pytest --cov=pulseapi --cov-report=term-missing
       - name: Run SAST with Bandit
         run: bandit -r src/pulseapi -ll
@@ -121,7 +129,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist-binaries | Out-Null
-          pyinstaller --onefile --name pulseapi-cli --paths src src\pulseapi\launcher_cli.py
+          pyinstaller --onefile --name pulseapi-cli --paths src src/pulseapi/launcher_cli.py
           pyinstaller --onefile --windowed --name pulseapi-gui --paths src src\pulseapi\launcher_gui.py
           Copy-Item dist\pulseapi-cli.exe dist-binaries\pulseapi-cli-windows-x64.exe
           Copy-Item dist\pulseapi-gui.exe dist-binaries\pulseapi-gui-windows-x64.exe

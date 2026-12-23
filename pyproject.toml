@@ -34,3 +34,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-v"
+markers = [
+    "positive: happy-path and expected behavior tests",
+    "negative: error-handling, security-rejection, and boundary tests",
+]

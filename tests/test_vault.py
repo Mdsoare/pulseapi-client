@@ -7,6 +7,7 @@ pytest.importorskip("cryptography")
 from pulseapi.vault import SavedRequest, VaultError, load_collection, save_collection
 
 
+@pytest.mark.positive
 def test_vault_roundtrip_positive(tmp_path):
     vault_file = tmp_path / "colecao.pulse.enc"
     items = [
@@ -24,6 +25,7 @@ def test_vault_roundtrip_positive(tmp_path):
     assert loaded[0].method == "GET"
 
 
+@pytest.mark.negative
 def test_vault_wrong_password_negative(tmp_path):
     vault_file = tmp_path / "colecao.pulse.enc"
     save_collection(vault_file, [SavedRequest(name="A", method="GET", url="https://example.com")], "SenhaCorreta123")
@@ -31,6 +33,7 @@ def test_vault_wrong_password_negative(tmp_path):
         load_collection(vault_file, "SenhaErrada999")
 
 
+@pytest.mark.negative
 def test_vault_short_password_negative(tmp_path):
     vault_file = tmp_path / "colecao.pulse.enc"
     with pytest.raises(VaultError):
