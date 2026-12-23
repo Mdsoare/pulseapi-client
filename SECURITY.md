@@ -6,5 +6,3 @@
 - **Proteção contra DoS**: timeout rígido (máx. 60s) e leitura limitada a 5 MiB.
 - **Prevenção de injeção CRLF**: cabeçalhos e URLs com `\r`, `\n` ou `\x00` são rejeitados.
 - Para reportar vulnerabilidades, abra um *Security Advisory* privado no repositório.
-
-# Teste PR
