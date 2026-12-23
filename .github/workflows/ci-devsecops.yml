@@ -89,7 +89,7 @@ jobs:
           retention-days: 14
 
   build-native-binaries:
-    name: Build Native Binaries (${{ matrix.os }})
+    name: Build Native Binaries
     needs: [secret-scan-gitleaks, python-tests-sast-sca]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ${{ matrix.os }}
