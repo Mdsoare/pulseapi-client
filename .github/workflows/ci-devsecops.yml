@@ -1,0 +1,92 @@
+name: DevSecOps CI & Native Release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-sast:
+    name: Tests & SAST (Windows/Linux)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+        python-version: [ "3.11", "3.12" ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dev dependencies
+        run: python -m pip install --upgrade pip && pip install -e ".[dev]"
+      - name: Run unit tests (positive & negative)
+        run: pytest --cov=pulseapi --cov-report=term-missing
+      - name: SAST — Bandit
+        run: bandit -r src/pulseapi -ll
+
+  sca-audit:
+    name: SCA — Dependency Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run pip-audit
+        run: pip install pip-audit && pip-audit
+
+  build-native:
+    name: Build Native Binaries (${{ matrix.os }})
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ test-and-sast, sca-audit ]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: pip install -e ".[dev]"
+      - name: Build CLI & GUI with PyInstaller (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          pyinstaller --onefile --name pulse-cli-linux src/pulseapi/cli.py
+          pyinstaller --onefile --windowed --name pulse-gui-linux src/pulseapi/gui.py
+          cd dist && sha256sum * > SHA256SUMS-linux.txt
+      - name: Build CLI & GUI with PyInstaller (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          pyinstaller --onefile --name pulse-cli-windows src/pulseapi/cli.py
+          pyinstaller --onefile --windowed --name pulse-gui-windows src/pulseapi/gui.py
+          Get-ChildItem dist/* | ForEach-Object { "$( (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower() )  $($_.Name)" } | Out-File -Encoding ascii dist/SHA256SUMS-windows.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pulseapi-binaries-${{ matrix.os }}
+          path: dist/*
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ build-native ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*

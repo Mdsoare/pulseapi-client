@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pulseapi-client"
+version = "3.0.0"
+description = "PulseAPI — Cliente REST nativo, seguro e moderno (Windows/Linux) com cofre AES-256-GCM e build nativo."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = []
+
+[project.optional-dependencies]
+crypto = [
+    "cryptography>=42.0",
+]
+dev = [
+    "cryptography>=42.0",
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "bandit>=1.7",
+    "pip-audit>=2.7",
+    "pyinstaller>=6.6",
+]
+
+[project.scripts]
+pulse-cli = "pulseapi.cli:main"
+pulse-gui = "pulseapi.gui:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
