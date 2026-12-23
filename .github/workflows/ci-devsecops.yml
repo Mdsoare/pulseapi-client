@@ -13,7 +13,7 @@ concurrency:
 
 permissions:
   actions: read
-  contents: read
+  contents: write
   security-events: write
 
 jobs:
@@ -134,3 +134,37 @@ jobs:
           name: pulseapi-binaries-${{ matrix.os }}
           path: dist-binaries/
           retention-days: 14
+
+  publish-release-binaries:
+    name: Publish Binaries to Release
+    needs: [build-artifact, build-native-binaries]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: pulseapi-binaries-ubuntu-latest
+          path: release-assets/linux
+      - uses: actions/download-artifact@v4
+        with:
+          name: pulseapi-binaries-windows-latest
+          path: release-assets/windows
+      - name: Ensure release exists and upload CLI/GUI binaries + checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            gh release create "${TAG_NAME}" --title "PulseAPI ${TAG_NAME}" --generate-notes
+          fi
+          gh release upload "${TAG_NAME}" \
+            release-assets/linux/pulseapi-cli-linux-x64 \
+            release-assets/linux/pulseapi-gui-linux-x64 \
+            release-assets/linux/SHA256SUMS-linux.txt \
+            release-assets/windows/pulseapi-cli-windows-x64.exe \
+            release-assets/windows/pulseapi-gui-windows-x64.exe \
+            release-assets/windows/SHA256SUMS-windows.txt \
+            --clobber
