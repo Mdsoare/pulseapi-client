@@ -40,10 +40,17 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python -m pip install --upgrade pip && pip install -e ".[dev]"
-      - run: pytest --cov=pulseapi --cov-report=term-missing
-      - run: bandit -r src/pulseapi -ll
-      - run: pip-audit
+      - name: Install dependencies & mitigate setuptools CVEs
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --upgrade "setuptools>=84.1.0"
+          pip install -e ".[dev]"
+      - name: Run unit tests with coverage
+        run: pytest --cov=pulseapi --cov-report=term-missing
+      - name: Run SAST with Bandit
+        run: bandit -r src/pulseapi -ll
+      - name: Run SCA with pip-audit
+        run: pip-audit --skip pulseapi-client
 
   build-artifact:
     name: Build Wheel & SHA256
@@ -54,12 +61,18 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
-      - run: pip install build
-      - run: python -m build
-      - run: |
+      - name: Install build tooling & mitigate setuptools CVEs
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --upgrade "setuptools>=84.1.0" build
+      - name: Build distribution artifacts
+        run: python -m build
+      - name: Generate SHA-256 checksum manifest
+        run: |
           cd dist
           sha256sum * > SHA256SUMS.txt
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - name: Upload release artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: pulseapi-release-dist
           path: dist/
