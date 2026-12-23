@@ -111,7 +111,7 @@ jobs:
         run: |
           mkdir -p dist-binaries
           pyinstaller --onefile --name pulseapi-cli --paths src src/pulseapi/cli.py
-          pyinstaller --onefile --windowed --name pulseapi-gui --paths src src/pulseapi/launcher_gui.py
+          pyinstaller --onefile --name pulseapi-gui --paths src src/pulseapi/launcher_gui.py
           cp dist/pulseapi-cli dist-binaries/pulseapi-cli-linux-x64
           cp dist/pulseapi-gui dist-binaries/pulseapi-gui-linux-x64
           cd dist-binaries
@@ -122,7 +122,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist-binaries | Out-Null
           pyinstaller --onefile --name pulseapi-cli --paths src src/pulseapi/cli.py
-          pyinstaller --onefile --windowed --name pulseapi-gui --paths src src/pulseapi/gui.py
+          pyinstaller --onefile --windowed --name pulseapi-gui --paths src src\pulseapi\launcher_gui.py
           Copy-Item dist\pulseapi-cli.exe dist-binaries\pulseapi-cli-windows-x64.exe
           Copy-Item dist\pulseapi-gui.exe dist-binaries\pulseapi-gui-windows-x64.exe
           Push-Location dist-binaries
